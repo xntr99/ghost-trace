@@ -173,40 +173,205 @@ The dashboard answers three questions at a glance:
 
 ---
 
-## Evidence Gallery
+## Step-by-Step Documentation
 
-All screenshots extracted from the original lab are preserved here as project evidence.
+This section documents the lab build in the same order the environment was deployed, tested, and validated.
 
-| Elastic Setup | Agent Enrollment |
-| --- | --- |
-| ![Elastic Cloud signup](assets/screenshots/01-elastic-cloud-signup.png) | ![Elastic Cloud deployment console](assets/screenshots/02-elastic-cloud-deployment-console.png) |
-| ![Kibana integrations navigation](assets/screenshots/03-kibana-integrations-navigation.png) | ![Elastic Defend integration search](assets/screenshots/04-elastic-defend-integration-search.png) |
-| ![Elastic Defend policy configuration](assets/screenshots/05-elastic-defend-policy-configuration.png) | ![Elastic Defend add integration](assets/screenshots/06-elastic-defend-add-integration.png) |
-| ![Fleet policy add host](assets/screenshots/07-fleet-policy-add-host.png) | ![Elastic Agent install command](assets/screenshots/08-elastic-agent-install-command.png) |
-| ![Agent install terminal output](assets/screenshots/09-agent-install-terminal-output.jpeg) | ![Elastic Agent service status](assets/screenshots/10-elastic-agent-service-status.png) |
+### 1. Create the Elastic Cloud Deployment
 
-| Activity Generation | Log Investigation |
-| --- | --- |
-| ![Nmap localhost scan output](assets/screenshots/11-nmap-localhost-scan-output.png) | ![Nmap host scan output](assets/screenshots/12-nmap-host-scan-output.jpeg) |
-| ![Nmap service version scan output](assets/screenshots/13-nmap-service-version-scan-output.png) | ![Nmap additional scan output](assets/screenshots/14-nmap-additional-scan-output.png) |
-| ![Elastic logs navigation](assets/screenshots/15-elastic-logs-navigation.png) | ![Log stream filter nmap](assets/screenshots/16-log-stream-filter-nmap.png) |
-| ![Log event table actions](assets/screenshots/17-log-event-table-actions.png) | ![Process args log field](assets/screenshots/18-process-args-log-field.png) |
-| ![Log event details expanded](assets/screenshots/19-log-event-details-expanded.png) | ![Dashboard navigation](assets/screenshots/20-dashboard-navigation.png) |
+Start by creating an Elastic Cloud account and launching a default deployment. This deployment hosts Kibana, Fleet, Elastic Defend, dashboards, and alerting.
 
-| Dashboards | Alert Rules |
-| --- | --- |
-| ![Dashboard visualization type area](assets/screenshots/21-dashboard-visualization-type-area.png) | ![Dashboard Lens empty editor](assets/screenshots/22-dashboard-lens-empty-editor.jpeg) |
-| ![Lens horizontal axis timestamp](assets/screenshots/23-lens-horizontal-axis-timestamp.png) | ![Lens vertical axis count](assets/screenshots/24-lens-vertical-axis-count.png) |
-| ![Dashboard event count view](assets/screenshots/25-dashboard-event-count-view.jpeg) | ![Dashboard bar and area graphs](assets/screenshots/26-dashboard-bar-and-area-graphs.png) |
-| ![Security alerts navigation](assets/screenshots/27-security-alerts-navigation.png) | ![Alerts manage rules button](assets/screenshots/28-alerts-manage-rules-button.png) |
-| ![Create custom query rule](assets/screenshots/29-create-custom-query-rule.png) | ![Rule action enable button](assets/screenshots/30-rule-action-enable-button.png) |
+![Elastic Cloud signup](assets/screenshots/01-elastic-cloud-signup.png)
 
-| Rule Validation | Alert Output |
-| --- | --- |
-| ![Rule nmap scan detection](assets/screenshots/31-rule-nmap-scan-detection.png) | ![Rule gobuster hydra detection](assets/screenshots/32-rule-gobuster-hydra-detection.png) |
-| ![Rule basic Linux command detection](assets/screenshots/33-rule-basic-linux-command-detection.png) | ![Terminal generated commands](assets/screenshots/34-terminal-generated-commands.jpeg) |
-| ![Nmap SYN scan output](assets/screenshots/35-nmap-syn-scan-output.png) | ![Nmap full port scan output](assets/screenshots/36-nmap-full-port-scan-output.png) |
-| ![Alerts severity distribution](assets/screenshots/37-alerts-severity-distribution.png) |  |
+After the deployment is created, confirm that the Elastic Cloud console shows the environment as available.
+
+![Elastic Cloud deployment console](assets/screenshots/02-elastic-cloud-deployment-console.png)
+
+### 2. Open Kibana Integrations
+
+From Kibana, open the main navigation menu and go to Integrations. This is where the endpoint security integration is installed.
+
+![Kibana integrations navigation](assets/screenshots/03-kibana-integrations-navigation.png)
+
+Search for Elastic Defend and open the integration.
+
+![Elastic Defend integration search](assets/screenshots/04-elastic-defend-integration-search.png)
+
+### 3. Configure Elastic Defend and Fleet
+
+Configure the Elastic Defend integration and attach it to a Fleet-managed agent policy. The policy controls what the enrolled Kali endpoint collects and forwards.
+
+![Elastic Defend policy configuration](assets/screenshots/05-elastic-defend-policy-configuration.png)
+
+Add the integration to the selected policy.
+
+![Elastic Defend add integration](assets/screenshots/06-elastic-defend-add-integration.png)
+
+Open the add-host workflow in Fleet so the Kali endpoint can be enrolled.
+
+![Fleet policy add host](assets/screenshots/07-fleet-policy-add-host.png)
+
+Copy the Linux enrollment command generated by Elastic.
+
+![Elastic Agent install command](assets/screenshots/08-elastic-agent-install-command.png)
+
+### 4. Install and Validate Elastic Agent on Kali
+
+Run the enrollment command on the Kali Linux VM. Once complete, Elastic Agent starts sending endpoint telemetry to the Elastic deployment.
+
+![Agent install terminal output](assets/screenshots/09-agent-install-terminal-output.jpeg)
+
+Validate the agent service with systemd.
+
+```bash
+sudo systemctl status elastic-agent.service
+```
+
+![Elastic Agent service status](assets/screenshots/10-elastic-agent-service-status.png)
+
+### 5. Generate Endpoint Security Events
+
+Generate controlled reconnaissance activity with Nmap. These commands create process telemetry and network-scan evidence that can be hunted in Kibana.
+
+```bash
+sudo nmap 127.0.0.1
+sudo nmap -sS <target-ip>
+sudo nmap -sT <target-ip>
+sudo nmap -p- <target-ip>
+```
+
+![Nmap localhost scan output](assets/screenshots/11-nmap-localhost-scan-output.png)
+
+Run additional scans against authorized lab targets to create more event variety.
+
+![Nmap host scan output](assets/screenshots/12-nmap-host-scan-output.jpeg)
+
+![Nmap service version scan output](assets/screenshots/13-nmap-service-version-scan-output.png)
+
+![Nmap additional scan output](assets/screenshots/14-nmap-additional-scan-output.png)
+
+### 6. Hunt the Telemetry in Kibana Logs
+
+Open Observability > Logs to search the telemetry forwarded by Elastic Agent.
+
+![Elastic logs navigation](assets/screenshots/15-elastic-logs-navigation.png)
+
+Search for Nmap-related process activity.
+
+```kql
+process.name : "nmap" or process.args : "nmap"
+```
+
+![Log stream filter nmap](assets/screenshots/16-log-stream-filter-nmap.png)
+
+Open individual log entries to inspect event fields and confirm the command-line evidence.
+
+![Log event table actions](assets/screenshots/17-log-event-table-actions.png)
+
+The event details show process arguments and other fields needed for detection rule logic.
+
+![Process args log field](assets/screenshots/18-process-args-log-field.png)
+
+Expand the event record to review the full context for the generated command.
+
+![Log event details expanded](assets/screenshots/19-log-event-details-expanded.png)
+
+### 7. Build a SIEM Dashboard from Scratch
+
+Go to Analytics > Dashboards and create a dashboard for endpoint event visualization.
+
+![Dashboard navigation](assets/screenshots/20-dashboard-navigation.png)
+
+Create a Lens visualization and choose a chart type such as area or bar.
+
+![Dashboard visualization type area](assets/screenshots/21-dashboard-visualization-type-area.png)
+
+Start with an empty Lens editor and build the visualization manually.
+
+![Dashboard Lens empty editor](assets/screenshots/22-dashboard-lens-empty-editor.jpeg)
+
+Use `@timestamp` for the horizontal axis so event volume can be viewed over time.
+
+![Lens horizontal axis timestamp](assets/screenshots/23-lens-horizontal-axis-timestamp.png)
+
+Use count as the vertical metric to measure the number of events.
+
+![Lens vertical axis count](assets/screenshots/24-lens-vertical-axis-count.png)
+
+Save the visualization once the event count appears correctly.
+
+![Dashboard event count view](assets/screenshots/25-dashboard-event-count-view.jpeg)
+
+Add multiple views to compare event volume and alert distribution in one dashboard.
+
+![Dashboard bar and area graphs](assets/screenshots/26-dashboard-bar-and-area-graphs.png)
+
+### 8. Create Custom SIEM Detection Rules
+
+Open Security > Alerts, then go to rule management.
+
+![Security alerts navigation](assets/screenshots/27-security-alerts-navigation.png)
+
+Create a new rule from the rule management screen.
+
+![Alerts manage rules button](assets/screenshots/28-alerts-manage-rules-button.png)
+
+Select a custom query rule so the alert logic can be based on the telemetry observed during hunting.
+
+![Create custom query rule](assets/screenshots/29-create-custom-query-rule.png)
+
+Enable the rule after setting the query, severity, schedule, and actions.
+
+![Rule action enable button](assets/screenshots/30-rule-action-enable-button.png)
+
+Create a high-severity rule for Nmap scan activity.
+
+```kql
+process.name : "nmap" or process.args : "nmap" or process.args : ("-sS" or "-sT" or "-p-")
+```
+
+![Rule nmap scan detection](assets/screenshots/31-rule-nmap-scan-detection.png)
+
+Create a critical-severity rule for offensive tooling such as gobuster and hydra.
+
+```kql
+process.name : ("gobuster" or "hydra") or process.args : ("gobuster" or "hydra")
+```
+
+![Rule gobuster hydra detection](assets/screenshots/32-rule-gobuster-hydra-detection.png)
+
+Create a low-severity rule for baseline Linux commands to confirm endpoint process collection.
+
+```kql
+process.name : ("ls" or "mkdir" or "ping") or process.args : ("ls" or "mkdir" or "ping")
+```
+
+![Rule basic Linux command detection](assets/screenshots/33-rule-basic-linux-command-detection.png)
+
+### 9. Validate Alerts with New Activity
+
+Run another controlled command sequence from Kali to trigger the rules.
+
+```bash
+gobuster dir -u http://<target-ip> -w /usr/share/wordlists/dirb/common.txt
+hydra -l test -p test ssh://<target-ip>
+ls -l
+ping -c 4 <target-ip>
+sudo nmap -sS <target-ip>
+sudo nmap -p- <target-ip>
+```
+
+![Terminal generated commands](assets/screenshots/34-terminal-generated-commands.jpeg)
+
+Generate more Nmap activity to confirm the scan rule fires consistently.
+
+![Nmap SYN scan output](assets/screenshots/35-nmap-syn-scan-output.png)
+
+![Nmap full port scan output](assets/screenshots/36-nmap-full-port-scan-output.png)
+
+Review Security > Alerts to confirm the expected low, high, and critical severity alerts appear.
+
+![Alerts severity distribution](assets/screenshots/37-alerts-severity-distribution.png)
 
 ---
 
