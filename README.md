@@ -6,7 +6,7 @@ GhostTrace is a hands-on detection engineering project that builds a full endpoi
 
 The goal is to simulate the complete workflow a SOC analyst or detection engineer would practice in a controlled environment: generate activity, collect telemetry, hunt the evidence, visualize the pattern through a custom dashboard, and convert repeatable behavior into alerts.
 
-Recommended repository name: `ghost-trace`
+
 
 ---
 
